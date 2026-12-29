@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Riskuj</title>
+<meta name="claude:search" content="Hra Riskuj pre dva tímy na dvoch mobiloch a moderátora na treťom. Tímy sa striedajú vo výbere otázok za 1 až 10 bodov, moderátor hodnotí odpovede a body sa ukazujú naživo na všetkých mobiloch. Tmavá hracia doska s farebnými stĺpcami, podobná televíznej hre Jeopardy.">
+<meta name="theme-color" content="#262a33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#262a33;--bg2:#30353f;--bg3:#3b414d;--ink:#f4f5f7;--mut:#a9afbb;--c1:#c3cb2c;--c2:#3db3b9;--c3:#d21c50;--c4:#f8b11a;--c5:#11858a;--t0:#3db3b9;--t1:#f8b11a;--ok:#2f9e5b;--bad:#b3243f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Lexend,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{container-type:inline-size;position:relative;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.bd{position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow:auto;padding:12px 12px 20px}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1f232b;flex-wrap:wrap}
+.top h1{margin:0;font-size:19px;min-width:90px;font-weight:800;flex:1;line-height:1.1}
+.top small{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.sb{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.sb i{width:9px;height:9px;border-radius:50%;background:#888;display:inline-block}
+.sb.on i{background:#3ccf6e}.sb.off i{background:var(--c3)}
+.tb{background:var(--bg3);padding:8px 12px;font-size:14px}
+.tb.sm{min-height:36px;padding:6px 10px;font-size:13px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.team{background:var(--bg2);border-radius:14px;padding:8px 10px;border:3px solid transparent;display:flex;align-items:center;gap:8px}
+.team.on{border-color:var(--tc)}
+.team .nm{color:var(--tc);font-weight:800;font-size:15px;overflow-wrap:anywhere;flex:1}
+.team .nm input{width:100%;background:transparent;border:0;border-bottom:1px dashed #5a606c;color:var(--tc);font-weight:800;font-size:16px;padding:2px 0}
+.team .p{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.team .vy{font-size:11px;background:var(--tc);color:#1d2026;border-radius:6px;padding:1px 6px;font-weight:800;margin-left:4px;vertical-align:2px}
+.team .adj{display:flex;flex-direction:column;gap:3px}
+.team .adj button{min-height:26px;width:30px;background:var(--bg3);border-radius:8px;padding:0;line-height:1}
+.banner{border-radius:14px;padding:12px;text-align:center;font-weight:800;font-size:18px;margin-bottom:10px;background:var(--bg2)}
+.banner.go{background:var(--tc);color:#1d2026;animation:pulse 1.4s ease-in-out infinite}
+.banner.wait{color:var(--mut);font-weight:600;font-size:16px}
+@keyframes pulse{50%{filter:brightness(1.15);transform:scale(1.015)}}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.cat{background:var(--cc);color:#fff;border-radius:10px 10px 3px 3px;padding:8px 3px;text-align:center;font-weight:800;font-size:clamp(11px,3cqi,17px);display:flex;align-items:center;justify-content:center;min-height:50px;overflow-wrap:anywhere;hyphens:auto;line-height:1.15}
+.dk{color:#1d2026!important}
+.tile{background:var(--cc);color:#fff;font-weight:800;font-size:clamp(20px,6cqi,34px);min-height:clamp(52px,9vh,80px);border-radius:7px;position:relative;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);padding:0;transition:transform .1s}
+.tile:active:not(:disabled){transform:scale(.95)}
+.board.lock .tile:not(.done){opacity:.38;filter:saturate(.5)}
+.tile.done{background:#2f343e;color:transparent;box-shadow:none;opacity:1;filter:none}
+.tile.done::after{content:attr(data-w);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--wc,#6c7280);padding:2px;text-align:center;overflow-wrap:anywhere;line-height:1.1}
+@container (min-width:700px){.board{gap:8px}.main{padding:16px 20px}}
+</style>
+<style>
+.ov{position:absolute;inset:0;background:rgba(20,22,28,.97);z-index:5;display:flex;flex-direction:column;overflow:auto;padding:12px;animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.98)}}
+.ovtop{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.badge{background:var(--cc);color:#fff;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px}
+.tm{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;min-width:2.4em;text-align:right}
+.tm.low{color:var(--c3)}
+.qb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px 0;text-align:center}
+.q{font-size:clamp(20px,7cqi,44px);overflow-wrap:break-word;hyphens:auto;font-weight:800;line-height:1.15;margin:0;max-width:1000px}
+.opts{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:0;padding:0;list-style:none}
+.opts li{border:2px solid var(--c2);color:#bff4f6;padding:5px 12px;border-radius:999px;font-weight:600;font-size:15px}
+.pics{display:flex;gap:8px;justify-content:center;max-width:100%}
+.pics img{max-height:46vh;max-width:100%;object-fit:contain;border-radius:12px;flex:0 1 auto;min-width:0}
+.pics.two img{max-width:49%}
+.who{border-radius:14px;padding:12px;text-align:center;font-weight:800;font-size:18px;background:var(--bg2);border:3px solid var(--tc)}
+.who.me{background:var(--tc);color:#1d2026}
+.who small{display:block;font-weight:600;font-size:14px;opacity:.85;margin-top:2px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.acts button{min-height:58px;font-weight:800;font-size:17px}
+.ok{background:var(--ok);color:#fff}.bad{background:var(--bad);color:#fff}.gr{background:var(--bg3)}
+.full{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--tc);color:#1d2026;font-weight:800;font-size:28px;padding:18px 26px;border-radius:20px;z-index:9;box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center;animation:pop .25s ease-out;pointer-events:none;white-space:nowrap}
+.toast.neg{background:var(--bad);color:#fff}
+.card{background:var(--bg2);border-radius:18px;padding:18px;margin:0 auto 14px;max-width:460px}
+.card h2{margin:0 0 6px;font-size:22px}
+.card p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.big{width:100%;min-height:54px;font-weight:800;font-size:18px;background:var(--c3);color:#fff}
+.code{width:100%;font-size:30px;font-weight:800;text-align:center;letter-spacing:.2em;background:var(--bg);border:2px solid var(--bg3);border-radius:12px;padding:8px;margin-bottom:10px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pick button{min-height:54px;font-weight:800;font-size:17px;color:#1d2026}
+.hero{text-align:center;padding:28px 0 18px}
+.hero h1{font-size:52px;margin:0;font-weight:800;line-height:1}
+.hero .pz{display:flex;justify-content:center;gap:4px;margin-top:12px}
+.hero .pz i{width:34px;height:14px;border-radius:4px;background:var(--cc)}
+.inv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.inv>div{background:var(--bg2);border-radius:14px;padding:10px;text-align:center;border:3px solid var(--tc)}
+.inv b{color:var(--tc);display:block;margin-bottom:6px;overflow-wrap:anywhere}
+.qr{background:#fff;padding:8px;border-radius:10px;display:inline-block;max-width:100%}
+.qr img,.qr canvas{display:block;max-width:100%;height:auto}
+.lnk{font-size:11px;color:var(--mut);overflow-wrap:anywhere;margin:6px 0}
+.bigcode{font-size:44px;font-weight:800;letter-spacing:.15em;text-align:center;margin:4px 0 12px}
+.muted{color:var(--mut);font-size:14px;text-align:center}
+</style>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ======= NASTAVENIE ======= */
+const MODE = 'live';   // 'live' = skutočná hra cez Firebase, 'demo' = náhľad 3 mobilov
+const FIREBASE_URL = "https://dochadzka-dobrovolnici-default-rtdb.europe-west1.firebasedatabase.app";
+const TIMER_S = 30;
+
+const VALS = [1,2,5,8,10];
+const COL = ['--c1','--c2','--c3','--c4','--c5'];
+const DARK = [0,3];
+const CATS = [
+ {n:'Starí dobrovoľníci', q:[
+  {t:'Ktorý starý dobrovoľník je „Debil“?'},
+  {t:'Kto stvárnil princa vo filme Rapavá Popoluška?'},
+  {t:'Ktorý starý dobrovoľník je riaditeľom ZŠ?'},
+  {t:'Koľko Gurtlerov chodilo na dobrovoľníkov?'},
+  {t:'Ktorý zamestnanec CVČ bol dobrovoľník?'}]},
+ {n:'Centrum', q:[
+  {t:'Kedy naposledy bola zamknutá ubytovňa?'},
+  {t:'Koľko klavírov sa nachádza v budove CVČ?'},
+  {t:'Ktorý zamestnanec CVČ má zlatú medailu zo závodov z plávania?'},
+  {t:'Čo za škodovú udalosť spôsobil Šimon Cifrík?'},
+  {t:'Koľko okien má budova CVČ?'}]},
+ {n:'Tábory', q:[
+  {t:'Kto si fotil na tábore svoj vlastný pohreb?'},
+  {t:'Boli za posledných 6 rokov 2 tábory v 1 leto?'},
+  {t:'Ktoré z týchto táborov sa konali za posledné 3 roky (chronologicky)?', o:['Atlantída','Legenda o stratenom kráľovstve','Hra začína','Divoký západ','Skrytý príbeh']},
+  {t:'Koľko účastníkov bolo na poslednom tábore?'},
+  {t:'Na ktorom tábore si Stela Laurová zlomila ruku?', o:['Cestovanie v čase','Vikingovia – Dračí poklad z Valhaly','Centrumwood','Krotitelia duchov']}]},
+ {n:'Pampúch', q:[
+  {t:'Koľko bolo Pampúchov (miestností)?'},
+  {t:'Ako znie presný názov Pampúchu?'},
+  {t:'Koľko obrazov visí na stenách v Pampúchu?'},
+  {t:'Na čo bol pôvodne založený Pampúch?'},
+  {t:'V ktorom roku vznikol Pampúch?'}]},
+ {n:'Fotky', q:[
+  {p:['img/foto1.jpg']},{p:['img/foto2.jpg']},{p:['img/foto3.jpg']},{p:['img/foto4.jpg']},{p:['img/foto5.jpg','img/foto6.jpg']}]}
+];
+const TOTAL = CATS.length * VALS.length;
+
+/* ======= pomocné ======= */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+const ptsW = v => v + (v === 1 ? ' bod' : v < 5 ? ' body' : ' bodov');
+const rid = () => Math.random().toString(36).slice(2, 9);
+const fresh = names => ({names: names || ['Tím 1','Tím 2'], pts:[0,0], turn:0, done:{}, cur:null, minus:true, timer:0, last:null});
+function norm(s){
+  if(!s || typeof s !== 'object' || !s.names) return null;
+  s.pts = [Number((s.pts||[])[0])||0, Number((s.pts||[])[1])||0];
+  s.names = [String(s.names[0] ?? 'Tím 1'), String(s.names[1] ?? 'Tím 2')];
+  s.done = s.done || {}; s.cur = s.cur || null; s.turn = s.turn === 1 ? 1 : 0;
+  s.minus = s.minus !== false; s.timer = Number(s.timer)||0; s.last = s.last || null;
+  return s;
+}
+function applyAt(root, path, val){
+  const parts = String(path).split('/').filter(Boolean);
+  if(!parts.length) return val;
+  if(root == null || typeof root !== 'object') root = {};
+  let n = root;
+  for(let i = 0; i < parts.length - 1; i++){
+    if(n[parts[i]] == null || typeof n[parts[i]] !== 'object'){ if(val === null) return root; n[parts[i]] = {}; }
+    n = n[parts[i]];
+  }
+  const l = parts[parts.length-1];
+  if(val === null) delete n[l]; else n[l] = val;
+  return root;
+}
+const store_ls = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ======= úložisko: Firebase (live) alebo pamäť (demo) ======= */
+function liveStore(code){
+  const base = FIREBASE_URL.replace(/\/+$/,'') + '/riskuj/' + code;
+  let tree = null; const ls = []; let stat = () => {};
+  const st = {ready:false, state:() => tree, on(f){ls.push(f)}, onStatus(f){stat = f},
+    put(v){ tree = clone(v); emit(); send('PUT', v) },
+    patch(o){ for(const k in o) tree = applyAt(tree || {}, k, o[k] === null ? null : clone(o[k])); emit(); send('PATCH', o) },
+    close(){ try{es && es.close()}catch(e){} }};
+  const emit = () => ls.forEach(f => f(tree));
+  const send = (m, v) => fetch(base + '.json', {method:m, body:JSON.stringify(v)})
+    .then(r => { if(!r.ok) throw 0 }).catch(() => stat('off','Nepodarilo sa uložiť – skontroluj internet'));
+  let es = null;
+  try { es = new EventSource(base + '.json'); } catch(e){ setTimeout(() => stat('off','Nedá sa pripojiť'), 0); return st; }
+  setTimeout(() => stat('','Pripájam…'), 0);
+  es.addEventListener('put', e => { const m = JSON.parse(e.data); tree = applyAt(tree, m.path, m.data); st.ready = true; stat('on','Pripojené'); emit(); });
+  es.addEventListener('patch', e => { const m = JSON.parse(e.data); for(const k in m.data) tree = applyAt(tree || {}, m.path.replace(/\/$/,'') + '/' + k, m.data[k]); emit(); });
+  es.addEventListener('cancel', () => stat('off','Databáza odmietla prístup'));
+  es.onerror = () => stat('off','Odpojené – skúšam znova…');
+  return st;
+}
+const MEM = {tree:null, ls:[]};
+function memStore(){
+  const st = {ready:true, state:() => MEM.tree, on(f){MEM.ls.push(f)}, onStatus(f){setTimeout(() => f('on','Náhľad'),0)},
+    put(v){ MEM.tree = clone(v); emit() },
+    patch(o){ for(const k in o) MEM.tree = applyAt(MEM.tree || {}, k, o[k] === null ? null : clone(o[k])); emit() },
+    close(){}};
+  const emit = () => setTimeout(() => MEM.ls.forEach(f => f(MEM.tree)), 0);
+  return st;
+}
+
+/* ======= jedna obrazovka (moderátor / tím / úvod) ======= */
+function App(root, preset){
+  let role = null, team = 0, code = '', store = null, S = null, hist = [];
+  let view = {invite:false, confirm:null}, statusTxt = ['',''], lastSeen = null, toast = null, toastT = 0, prevReady = false;
+
+  function connect(r, c, t){
+    if(store) store.close();
+    role = r; code = c; team = t || 0; hist = [];
+    store = MODE === 'demo' ? memStore() : liveStore(code);
+    store.onStatus((cls, txt) => { statusTxt = [cls, txt]; const el = root.querySelector('.sb'); if(el){ el.className = 'sb ' + cls; el.lastChild.textContent = txt; } });
+    store.on(onData);
+    S = norm(clone(store.state()));
+    lastSeen = S && S.last ? S.last.id : null;
+    prevReady = !!S;
+    if(MODE !== 'demo') store_ls.set('riskuj-me', {role, code, team});
+    render();
+  }
+  function onData(tree){
+    S = norm(clone(tree));
+    if(S && S.last && S.last.id !== lastSeen){
+      if(prevReady && Date.now() - (S.last.at||0) < 8000) showToast(S.last);
+      lastSeen = S.last.id;
+    }
+    prevReady = true;
+    render();
+  }
+  function showToast(l){ toast = l; clearTimeout(toastT); toastT = setTimeout(() => { toast = null; render(); }, 2600); }
+  function leave(){ if(store) store.close(); store = null; role = null; S = null; store_ls.del('riskuj-me'); history.replaceState(null, '', location.pathname); render(); }
+
+  /* ---- akcie moderátora ---- */
+  function mod(fn){ if(!S) return; hist.push(clone(S)); if(hist.length > 80) hist.shift(); const n = clone(S); fn(n); store.put(n); }
+  const valOf = k => VALS[+k.split('-')[1]];
+  function judge(good){
+    mod(n => {
+      const c = n.cur; if(!c) return; const v = valOf(c.k);
+      if(good){
+        n.pts[c.t] += v; n.done[c.k] = c.t; n.last = {id:rid(), at:Date.now(), t:c.t, d:v};
+        n.turn = 1 - c.p; n.cur = null; n.timer = 0;
+      } else {
+        if(n.minus) n.pts[c.t] -= v;
+        n.last = {id:rid(), at:Date.now(), t:c.t, d:n.minus ? -v : 0};
+        if(c.ph === 'a'){ n.cur = {k:c.k, p:c.p, t:1 - c.t, ph:'s'}; n.timer = 0; }
+        else { n.done[c.k] = -1; n.turn = 1 - c.p; n.cur = null; n.timer = 0; }
+      }
+    });
+  }
+  function pass(){ mod(n => { const c = n.cur; if(!c) return; n.done[c.k] = -1; n.turn = 1 - c.p; n.cur = null; n.timer = 0; n.last = {id:rid(), at:Date.now(), t:-1, d:0}; }); }
+  function cancelQ(){ mod(n => { n.cur = null; n.timer = 0; }); }
+  function pick(k){
+    if(!S || S.cur || S.done[k] != null) return;
+    if(role === 'team'){ if(S.turn !== team) return; store.patch({cur:{k, p:team, t:team, ph:'a'}, timer:0}); }
+    else mod(n => { n.cur = {k, p:n.turn, t:n.turn, ph:'a'}; n.timer = 0; });
+  }
+
+  /* ---- vykreslenie ---- */
+  const tc = t => `var(--t${t})`;
+  function scoreHTML(edit){
+    return `<div class="score">${[0,1].map(t => `
+      <div class="team ${S.turn===t && !S.cur ? 'on' : ''}" style="--tc:${tc(t)}">
+        <div class="nm">${edit ? `<input data-name="${t}" value="${esc(S.names[t])}" aria-label="Názov tímu ${t+1}" maxlength="24">` : esc(S.names[t]) + (role==='team' && team===t ? '<span class="vy">VY</span>' : '')}</div>
+        <div class="p">${S.pts[t]}</div>
+        ${edit ? `<div class="adj"><button data-act="adj" data-t="${t}" data-d="1" aria-label="Pridať bod">+</button><button data-act="adj" data-t="${t}" data-d="-1" aria-label="Ubrať bod">−</button></div>` : ''}
+      </div>`).join('')}</div>`;
+  }
+  function boardHTML(canPick){
+    return `<div class="board ${canPick ? '' : 'lock'}">` +
+      CATS.map((c,i) => `<div class="cat ${DARK.includes(i)?'dk':''}" style="--cc:var(${COL[i]})">${esc(c.n)}</div>`).join('') +
+      VALS.map((v,r) => CATS.map((c,i) => {
+        const k = i + '-' + r, d = S.done[k];
+        const w = d == null ? '' : d === -1 ? 'nikto' : S.names[d];
+        return `<button class="tile ${DARK.includes(i)?'dk':''} ${d != null ? 'done' : ''}" style="--cc:var(${COL[i]});${d===0||d===1 ? '--wc:'+tc(d) : ''}" data-act="pick" data-k="${k}" data-w="${esc(w)}" ${d != null || !canPick ? 'disabled' : ''} aria-label="${esc(c.n)} za ${ptsW(v)}">${v}</button>`;
+      }).join('')).join('') + `</div>`;
+  }
+  function qHTML(){
+    const [i, r] = S.cur.k.split('-').map(Number), c = CATS[i], q = c.q[r];
+    return `<div class="ovtop"><span class="badge ${DARK.includes(i)?'dk':''}" style="--cc:var(${COL[i]})">${esc(c.n)} · ${ptsW(VALS[r])}</span><span class="tm"></span></div>
+      <div class="qb"><h2 class="q">${esc(q.t || 'Čo je na fotke?')}</h2>
+      ${q.o ? `<ul class="opts">${q.o.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
+      ${q.p ? `<div class="pics ${q.p.length>1?'two':''}">${q.p.map(p => `<img src="${p}" alt="Fotka k otázke">`).join('')}</div>` : ''}</div>`;
+  }
+  function endHTML(){
+    const [a,b] = S.pts, w = a === b ? -1 : a > b ? 0 : 1;
+    return `<div class="card" style="text-align:center;margin-top:20px"><h2 style="font-size:32px;color:${w<0?'var(--ink)':tc(w)}">${w < 0 ? 'Remíza!' : 'Vyhráva ' + esc(S.names[w]) + '!'}</h2>
+      <p style="font-size:20px;color:var(--ink)">${esc(S.names[0])} ${a} : ${b} ${esc(S.names[1])}</p>
+      ${role === 'mod' ? `<button class="big" data-act="new">Nová hra</button>` : ''}</div>`;
+  }
+  const topHTML = (title, sub, btns) => `<div class="top"><h1>${title}<small>${sub}</small></h1>${btns}<span class="sb ${statusTxt[0]}"><i></i>${esc(statusTxt[1])}</span></div><div class="bd">`;
+  const toastHTML = () => {
+    if(!toast || !S) return '';
+    if(toast.t === -1) return `<div class="toast" style="--tc:var(--bg3);color:var(--ink)">Nikto neuhádol</div>`;
+    const neg = toast.d <= 0;
+    return `<div class="toast ${neg?'neg':''}" style="--tc:${tc(toast.t)}">${esc(S.names[toast.t])} ${toast.d > 0 ? '+' + toast.d : toast.d < 0 ? '−' + (-toast.d) : 'zle'}</div>`;
+  };
+
+  function homeHTML(){
+    const saved = store_ls.get('riskuj-me');
+    return `<div class="main"><div class="hero"><h1>Riskuj</h1><div class="pz">${COL.map(c => `<i style="--cc:var(${c})"></i>`).join('')}</div></div>
+      <div class="card"><h2>Som tím</h2><p>Zadaj kód hry od moderátora a vyber svoj tím.</p>
+        <input class="code" data-code inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Kód hry">
+        <div class="pick"><button data-act="join" data-t="0" style="background:var(--t0)">Tím 1</button><button data-act="join" data-t="1" style="background:var(--t1)">Tím 2</button></div></div>
+      <div class="card"><h2>Som moderátor</h2><p>Spustí novú hru a dostaneš kód aj odkazy pre oba tímy.</p>
+        <button class="big" data-act="host">Spustiť novú hru</button>
+        ${saved && saved.role === 'mod' ? `<button class="tb" style="width:100%;margin-top:8px" data-act="rehost">Pokračovať v hre ${esc(saved.code)}</button>` : ''}</div></div>`;
+  }
+
+  function teamHTML(){
+    if(!S) return topHTML('Riskuj', 'Kód ' + esc(code), `<button class="tb sm" data-act="leave">Odísť</button>`) +
+      `<div class="main"><div class="card" style="margin-top:30px;text-align:center"><h2>${store && store.ready ? 'Hra zatiaľ nebeží' : 'Pripájam…'}</h2><p>${store && store.ready ? 'Hra s kódom ' + esc(code) + ' neexistuje. Skontroluj kód alebo počkaj na moderátora.' : ''}</p><button class="tb" data-act="leave">Zmeniť kód</button></div></div>`;
+    const ended = Object.keys(S.done).length >= TOTAL && !S.cur;
+    const mine = S.turn === team && !S.cur && !ended;
+    let ban = ended ? '' : mine ? `<div class="banner go" style="--tc:${tc(team)}">Ste na ťahu – vyberte otázku</div>`
+                                : `<div class="banner wait">Vyberá ${esc(S.names[1-team])}…</div>`;
+    let ov = '';
+    if(S.cur){
+      const c = S.cur, me = c.t === team;
+      const msg = c.ph === 'a'
+        ? (me ? `Odpovedáte vy!<small>Povedzte odpoveď moderátorovi</small>` : `Odpovedá ${esc(S.names[c.t])}<small>Ak to nevedia, môžete skúsiť vy</small>`)
+        : (me ? `Súper to nevedel – môžete skúsiť!<small>Povedzte odpoveď moderátorovi</small>` : `Teraz môže skúsiť ${esc(S.names[c.t])}`);
+      ov = `<div class="ov">${qHTML()}<div class="who ${me?'me':''}" style="--tc:${tc(c.t)}">${msg}</div></div>`;
+    }
+    return topHTML(esc(S.names[team]), 'Kód hry ' + esc(code), `<button class="tb sm" data-act="leave">Odísť</button>`) +
+      `<div class="main">${scoreHTML(false)}${ended ? endHTML() : ban + boardHTML(mine)}</div>${ov}${toastHTML()}`;
+  }
+
+  function modHTML(){
+    if(!S) return topHTML('Moderátor', 'Kód ' + esc(code), `<button class="tb sm" data-act="leave">Odísť</button>`) +
+      `<div class="main"><div class="card" style="margin-top:30px;text-align:center"><h2>${store && store.ready ? 'Hra neexistuje' : 'Pripájam…'}</h2>${store && store.ready ? `<button class="big" data-act="new">Spustiť hru s kódom ${esc(code)}</button>` : ''}</div></div>`;
+    const ended = Object.keys(S.done).length >= TOTAL && !S.cur;
+    const btns = `<button class="tb sm" data-act="invite">Pozvať tímy</button><button class="tb sm" data-act="undo" ${hist.length?'':'disabled style="opacity:.4"'}>↶ Späť</button><button class="tb sm" data-act="menu">⋯</button>`;
+    let ban = ended ? '' : `<div class="banner wait">Na ťahu: <b style="color:${tc(S.turn)}">${esc(S.names[S.turn])}</b> – vyberá na svojom mobile</div>`;
+    let ov = '';
+    if(view.invite){
+      const base = location.origin + location.pathname;
+      ov = `<div class="ov"><div class="ovtop"><b>Pozvať tímy</b><button class="tb" data-act="close">Zavrieť</button></div>
+        <p class="muted" style="margin-top:12px">Kód hry</p><div class="bigcode">${esc(code)}</div>
+        <div class="inv">${[0,1].map(t => { const u = base + '?hra=' + code + '&tim=' + (t+1); return `<div style="--tc:${tc(t)}"><b>${esc(S.names[t])}</b><div class="qr" data-qr="${esc(u)}"></div><div class="lnk">${esc(u)}</div><button class="tb sm" data-act="copy" data-u="${esc(u)}">Kopírovať odkaz</button></div>`; }).join('')}</div>
+        <p class="muted" style="margin-top:12px">Každý tím naskenuje svoj QR kód alebo otvorí odkaz a zadá kód.</p></div>`;
+    } else if(view.menu){
+      ov = `<div class="ov"><div class="ovtop"><b>Nastavenia</b><button class="tb" data-act="close">Zavrieť</button></div>
+        <div class="card" style="margin-top:14px;width:100%">
+          <button class="tb" style="width:100%;margin-bottom:8px" data-act="swap">Prepnúť ťah na ${esc(S.names[1-S.turn])}</button>
+          <button class="tb" style="width:100%;margin-bottom:8px" data-act="minus">Zlá odpoveď: ${S.minus ? 'odčíta body ✓' : 'bez odčítania'}</button>
+          <button class="tb" style="width:100%;margin-bottom:8px;background:var(--c3)" data-act="askNew">Nová hra (vynulovať)</button>
+          <button class="tb" style="width:100%" data-act="leave">Odísť z moderovania</button></div></div>`;
+    } else if(view.confirm){
+      ov = `<div class="ov" style="justify-content:center"><div class="card" style="text-align:center"><h2>Nová hra?</h2><p>Body aj otvorené políčka sa vynulujú na všetkých mobiloch. Názvy tímov ostanú.</p>
+        <div class="row"><button class="tb" data-act="close">Zrušiť</button><button class="tb" style="background:var(--c3)" data-act="new">Áno, nová hra</button></div></div></div>`;
+    } else if(S.cur){
+      const c = S.cur, v = valOf(c.k);
+      const head = c.ph === 'a' ? `Odpovedá: ${esc(S.names[c.t])}` : `Súper môže skúsiť: ${esc(S.names[c.t])}`;
+      ov = `<div class="ov">${qHTML()}<div class="who" style="--tc:${tc(c.t)}">${head}</div>
+        <div class="acts"><button class="ok" data-act="good">✓ Správne +${v}</button><button class="bad" data-act="bad">✗ Zle ${S.minus ? '−' + v : ''}</button>
+        ${c.ph === 's' ? `<button class="gr full" data-act="pass">Neskúšajú / nikto</button>` : ''}</div>
+        <div class="row"><button class="tb sm" data-act="timer">${S.timer ? '■ Zastaviť čas' : '▶ Čas ' + TIMER_S + ' s'}</button><button class="tb sm" data-act="cancel">Zrušiť výber otázky</button></div></div>`;
+    }
+    return topHTML('Kód ' + esc(code), 'Moderátor', btns) +
+      `<div class="main">${scoreHTML(true)}${ended ? endHTML() : ban + boardHTML(!S.cur)}<p class="muted" style="margin-top:12px">Tím na ťahu vyberá otázku na svojom mobile. V núdzi ju môžeš vybrať aj ty kliknutím na políčko.</p></div>${ov}${toastHTML()}`;
+  }
+
+  function render(){
+    const fe = document.activeElement, fn = fe && root.contains(fe) && fe.dataset ? fe.dataset.name : undefined;
+    const sel = fn !== undefined ? [fe.selectionStart, fe.selectionEnd] : null;
+    const codeVal = (root.querySelector('[data-code]') || {}).value;
+    root.innerHTML = `<div class="app">${!role ? homeHTML() : (role === 'mod' ? modHTML() : teamHTML()) + '</div>'}</div>`;
+    if(codeVal){ const ci = root.querySelector('[data-code]'); if(ci) ci.value = codeVal; }
+    if(fn !== undefined){ const el = root.querySelector(`[data-name="${fn}"]`); if(el){ el.focus(); try{ el.setSelectionRange(sel[0], sel[1]); }catch(e){} } }
+    root.querySelectorAll('[data-qr]').forEach(el => { try{ new QRCode(el, {text:el.dataset.qr, width:180, height:180, correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.style.display = 'none'; } });
+    tickTimer();
+  }
+  function tickTimer(){
+    const el = root.querySelector('.tm'); if(!el || !S) return;
+    if(!S.timer){ el.textContent = ''; el.classList.remove('low'); return; }
+    const left = Math.max(0, Math.ceil((S.timer - Date.now()) / 1000));
+    el.textContent = left + ' s'; el.classList.toggle('low', left <= 5);
+  }
+  setInterval(tickTimer, 250);
+
+  /* ---- udalosti ---- */
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if(!b || b.disabled) return;
+    const a = b.dataset.act;
+    if(a === 'join'){
+      const ci = root.querySelector('[data-code]'), c = (ci.value || '').replace(/\D/g,'');
+      if(c.length !== 4){ ci.focus(); ci.style.borderColor = 'var(--c3)'; return; }
+      connect('team', c, +b.dataset.t);
+    }
+    else if(a === 'host'){ const c = String(Math.floor(1000 + Math.random()*9000)); connect('mod', c); store.put(fresh()); }
+    else if(a === 'rehost'){ const s = store_ls.get('riskuj-me'); connect('mod', s.code); }
+    else if(a === 'leave'){ view = {}; leave(); }
+    else if(a === 'pick') pick(b.dataset.k);
+    else if(a === 'good') judge(true);
+    else if(a === 'bad') judge(false);
+    else if(a === 'pass') pass();
+    else if(a === 'cancel') cancelQ();
+    else if(a === 'timer') mod(n => { n.timer = n.timer ? 0 : Date.now() + TIMER_S*1000; });
+    else if(a === 'adj') mod(n => { n.pts[+b.dataset.t] += +b.dataset.d; });
+    else if(a === 'undo'){ if(hist.length){ store.put(hist.pop()); } }
+    else if(a === 'invite'){ view = {invite:true}; render(); }
+    else if(a === 'menu'){ view = {menu:true}; render(); }
+    else if(a === 'close'){ view = {}; render(); }
+    else if(a === 'swap'){ view = {}; mod(n => { n.turn = 1 - n.turn; }); }
+    else if(a === 'minus'){ mod(n => { n.minus = !n.minus; }); }
+    else if(a === 'askNew'){ view = {confirm:true}; render(); }
+    else if(a === 'new'){ view = {}; const names = S ? S.names : null; if(S) hist.push(clone(S)); store.put(fresh(names)); }
+    else if(a === 'copy'){ try{ navigator.clipboard.writeText(b.dataset.u).then(() => { b.textContent = 'Skopírované ✓'; }, () => {}); }catch(err){} }
+  });
+  let nameT = 0;
+  root.addEventListener('input', e => {
+    const n = e.target.dataset.name; if(n === undefined || !S) return;
+    const v = e.target.value; S.names[+n] = v;
+    clearTimeout(nameT); nameT = setTimeout(() => store.patch({['names/' + n]: v.trim() || ('Tím ' + (+n+1))}), 400);
+  });
+  root.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.dataset.code !== undefined){ e.target.blur(); } });
+
+  /* ---- štart ---- */
+  if(preset){ connect(preset.role, preset.code, preset.team); return {connect}; }
+  const qs = new URLSearchParams(location.search);
+  const qh = (qs.get('hra') || '').replace(/\D/g,''), qt = qs.get('tim');
+  const saved = store_ls.get('riskuj-me');
+  if(qh.length === 4 && (qt === '1' || qt === '2')) connect('team', qh, +qt - 1);
+  else if(qh.length === 4 && qs.get('mod') === '1') connect('mod', qh);
+  else if(saved && saved.role === 'team' && saved.code) connect('team', saved.code, saved.team);
+  else if(saved && saved.role === 'mod' && saved.code) connect('mod', saved.code);
+  else render();
+  return {connect};
+}
+
+/* ======= spustenie ======= */
+if(MODE === 'demo'){
+  document.body.style.overflow = 'auto';
+  const r = document.getElementById('root');
+  r.innerHTML = `<style>
+    .dw{padding:16px;max-width:1300px;margin:0 auto}.dw h1{margin:0 0 4px;font-size:30px}.dw p{color:var(--mut);margin:0 0 14px;max-width:780px}
+    .phones{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+    .ph{display:flex;flex-direction:column;align-items:center;gap:6px}
+    .ph b{font-size:14px}
+    .fr{width:min(370px,92vw);height:720px;border:9px solid #0f1115;border-radius:34px;overflow:hidden;background:var(--bg);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+    .fr .app{height:100%}
+  </style><div class="dw"><h1>Riskuj – náhľad na 3 mobiloch</h1>
+  <p>Toto je len ukážka, ako to bude fungovať. V skutočnej hre beží každá obrazovka na inom mobile a spájajú sa cez kód hry. Vyskúšaj si to: Tím 1 vyberie otázku, moderátor ju vyhodnotí a potom je na ťahu Tím 2.</p>
+  <div class="phones"><div class="ph"><b>Moderátor</b><div class="fr" id="p0"></div></div><div class="ph"><b style="color:var(--t0)">Mobil Tímu 1</b><div class="fr" id="p1"></div></div><div class="ph"><b style="color:var(--t1)">Mobil Tímu 2</b><div class="fr" id="p2"></div></div></div></div>`;
+  MEM.tree = fresh();
+  App(document.getElementById('p0'), {role:'mod', code:'4821'});
+  App(document.getElementById('p1'), {role:'team', code:'4821', team:0});
+  App(document.getElementById('p2'), {role:'team', code:'4821', team:1});
+} else {
+  App(document.getElementById('root'));
+}
+}
+</script>
+</body>
+</html>
