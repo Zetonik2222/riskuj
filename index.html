@@ -75,7 +75,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .who small{display:block;font-weight:600;font-size:14px;opacity:.85;margin-top:2px}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
 .acts button{min-height:58px;font-weight:800;font-size:17px}
-.ok{background:var(--ok);color:#fff}.bad{background:var(--bad);color:#fff}.gr{background:var(--bg3)}
+.ok{background:var(--ok);color:#fff}.give{background:#e0262f;color:#fff}.bad{background:var(--bad);color:#fff}.gr{background:var(--bg3)}
 .full{grid-column:1/-1}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--tc);color:#1d2026;font-weight:800;font-size:28px;padding:18px 26px;border-radius:20px;z-index:9;box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center;animation:pop .25s ease-out;pointer-events:none;white-space:nowrap}
@@ -247,6 +247,17 @@ function App(root, preset){
       }
     });
   }
+  function giveUpPatch(){
+    const c = S.cur; if(!c) return null;
+    const last = {id:rid(), at:Date.now(), t:c.t, d:0, g:1};
+    if(c.ph === 'a') return {cur:{k:c.k, p:c.p, t:1 - c.t, ph:'s'}, timer:0, last};
+    return {cur:null, ['done/' + c.k]:-1, turn:1 - c.p, timer:0, last};
+  }
+  function giveUp(){
+    if(!S || !S.cur) return;
+    if(role === 'team'){ if(S.cur.t !== team) return; store.patch(giveUpPatch()); }
+    else { hist.push(clone(S)); const p = giveUpPatch(); store.patch(p); }
+  }
   function pass(){ mod(n => { const c = n.cur; if(!c) return; n.done[c.k] = -1; n.turn = 1 - c.p; n.cur = null; n.timer = 0; n.last = {id:rid(), at:Date.now(), t:-1, d:0}; }); }
   function cancelQ(){ mod(n => { n.cur = null; n.timer = 0; }); }
   function pick(k){
@@ -291,6 +302,7 @@ function App(root, preset){
   const toastHTML = () => {
     if(!toast || !S) return '';
     if(toast.t === -1) return `<div class="toast" style="--tc:var(--bg3);color:var(--ink)">Nikto neuhádol</div>`;
+    if(toast.g) return `<div class="toast" style="--tc:${tc(toast.t)}">${esc(S.names[toast.t])} sa vzdáva</div>`;
     const neg = toast.d <= 0;
     return `<div class="toast ${neg?'neg':''}" style="--tc:${tc(toast.t)}">${esc(S.names[toast.t])} ${toast.d > 0 ? '+' + toast.d : toast.d < 0 ? '−' + (-toast.d) : 'zle'}</div>`;
   };
@@ -319,7 +331,7 @@ function App(root, preset){
       const msg = c.ph === 'a'
         ? (me ? `Odpovedáte vy!<small>Povedzte odpoveď moderátorovi</small>` : `Odpovedá ${esc(S.names[c.t])}<small>Ak to nevedia, môžete skúsiť vy</small>`)
         : (me ? `Súper to nevedel – môžete skúsiť!<small>Povedzte odpoveď moderátorovi</small>` : `Teraz môže skúsiť ${esc(S.names[c.t])}`);
-      ov = `<div class="ov">${qHTML()}<div class="who ${me?'me':''}" style="--tc:${tc(c.t)}">${msg}</div></div>`;
+      ov = `<div class="ov">${qHTML()}<div class="who ${me?'me':''}" style="--tc:${tc(c.t)}">${msg}</div>${me ? `<div class="acts"><button class="give full" data-act="give">🏳 Vzdávam sa<br><small style="font-weight:600;font-size:13px;opacity:.8">nestratíte body, ${c.ph === 'a' ? 'otázku dostane súper' : 'otázka prepadne'}</small></button></div>` : ''}</div>`;
     }
     return topHTML(esc(S.names[team]), 'Kód hry ' + esc(code), `<button class="tb sm" data-act="leave">Odísť</button>`) +
       `<div class="main">${scoreHTML(false)}${ended ? endHTML() : ban + boardHTML(mine)}</div>${ov}${toastHTML()}`;
@@ -353,7 +365,7 @@ function App(root, preset){
       const head = c.ph === 'a' ? `Odpovedá: ${esc(S.names[c.t])}` : `Súper môže skúsiť: ${esc(S.names[c.t])}`;
       ov = `<div class="ov">${qHTML()}<div class="who" style="--tc:${tc(c.t)}">${head}</div>
         <div class="acts"><button class="ok" data-act="good">✓ Správne +${v}</button><button class="bad" data-act="bad">✗ Zle ${S.minus ? '−' + v : ''}</button>
-        ${c.ph === 's' ? `<button class="gr full" data-act="pass">Neskúšajú / nikto</button>` : ''}</div>
+        <button class="give full" data-act="give">🏳 ${esc(S.names[c.t])} sa vzdáva (bez straty bodov)</button></div>
         <div class="row"><button class="tb sm" data-act="timer">${S.timer ? '■ Zastaviť čas' : '▶ Čas ' + TIMER_S + ' s'}</button><button class="tb sm" data-act="cancel">Zrušiť výber otázky</button></div></div>`;
     }
     return topHTML('Kód ' + esc(code), 'Moderátor', btns) +
@@ -394,6 +406,7 @@ function App(root, preset){
     else if(a === 'good') judge(true);
     else if(a === 'bad') judge(false);
     else if(a === 'pass') pass();
+    else if(a === 'give') giveUp();
     else if(a === 'cancel') cancelQ();
     else if(a === 'timer') mod(n => { n.timer = n.timer ? 0 : Date.now() + TIMER_S*1000; });
     else if(a === 'adj') mod(n => { n.pts[+b.dataset.t] += +b.dataset.d; });
